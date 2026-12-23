@@ -1,0 +1,78 @@
+<!--
+  Screen Dive for Windows: the client binary and the bundled brain (python.org's
+  signed embeddable CPython with the brain and its pinned dependencies). WiX
+  Toolset 5 and its UI extension, built by build-msi.ps1, which stages the
+  files and passes the three variables below.
+  Per-machine install into Program Files; bin\ goes on PATH. A Start menu
+  entry "Screen Dive" runs screendive.cmd, which starts the brain and asks for
+  tasks. The installer shows the license, progress, and a last page that says
+  where Screen Dive went and how to start it. Apps and features lists it.
+
+  Built on the public msi job, which also installs it, checks the Start menu
+  entry and the Apps and features entry, and removes it (check-msi.ps1).
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package
+      Name="Screen Dive"
+      Manufacturer="Zohin-X"
+      Version="$(var.Version)"
+      UpgradeCode="B4F1D8C2-7A3E-4E95-9C6B-2D8E5A1F3C74"
+      Scope="perMachine"
+      Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Screen Dive is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- Apps and features: links. No Modify button (there is one feature):
+         WixUI_Minimal below sets ARPNOMODIFY itself, and setting it here too
+         fails the build (WIX0091, duplicate property). -->
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/Zohin-X/screen-dive" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/Zohin-X/screen-dive/issues" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+    <Icon Id="AppIcon.ico" SourceFile="$(var.IconFile)" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="ScreenDive" />
+    </StandardDirectory>
+
+    <!-- Everything build-msi.ps1 staged: bin\, brain\, screendive.cmd, screendive-brain.cmd, LICENSE.txt. -->
+    <ComponentGroup Id="Staged" Directory="INSTALLFOLDER">
+      <Files Include="$(var.StageDir)\**" />
+    </ComponentGroup>
+
+    <Component Id="PathEntry" Directory="INSTALLFOLDER" Guid="E2A7C4B1-5D3F-4A68-B9C2-7F1E6D8A3B45">
+      <Environment Id="ScreenDivePath" Name="PATH" Value="[INSTALLFOLDER]bin" Permanent="no" Part="last" Action="set" System="yes" />
+    </Component>
+
+    <!-- The Start menu entry, for all users (ProgramMenuFolder is the common
+         Start menu in a per-machine install). cmd.exe runs the launcher, so
+         no new program ships for it. A shortcut's component needs a registry
+         key path under HKCU (ICE43), as in WiX's own Start menu example. -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuEntry" Guid="C9D3E6F2-8B4A-4F17-A5E2-1C7B9D4E6F80">
+        <Shortcut Id="ScreenDiveStart"
+                  Name="Screen Dive"
+                  Description="Start the Screen Dive brain and give it tasks"
+                  Target="[INSTALLFOLDER]screendive.cmd"
+                  WorkingDirectory="INSTALLFOLDER"
+                  Icon="AppIcon.ico" />
+        <RegistryValue Root="HKCU" Key="Software\ScreenDive" Name="StartMenuEntry" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <Feature Id="Main" Title="Screen Dive" Level="1">
+      <ComponentGroupRef Id="Staged" />
+      <ComponentRef Id="PathEntry" />
+      <ComponentRef Id="StartMenuEntry" />
+    </Feature>
+
+    <!-- License, progress and a last page. The last page names the folder,
+         set at run time so [INSTALLFOLDER] is the real one. -->
+    <ui:WixUI Id="WixUI_Minimal" />
+    <WixVariable Id="WixUILicenseRtf" Value="$(var.LicenseRtf)" />
+    <SetProperty Id="WIXUI_EXITDIALOGOPTIONALTEXT"
+                 Value="Screen Dive is installed in [INSTALLFOLDER]. Start it from the Start menu: Screen Dive."
+                 After="CostFinalize"
+                 Sequence="ui" />
+  </Package>
+</Wix>

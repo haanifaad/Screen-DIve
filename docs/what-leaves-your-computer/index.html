@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What leaves your computer with Screen Dive</title>
+<meta name="description" content="What Screen Dive sends to your model, Live voice and speech-to-text providers, and what stays local: frames, audio and accessibility text explained.">
+<link rel="canonical" href="https://zohin-x.github.io/screen-dive/what-leaves-your-computer/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Screen Dive">
+<meta property="og:title" content="What leaves your computer with Screen Dive">
+<meta property="og:description" content="What Screen Dive sends to your model, Live voice and speech-to-text providers, and what stays local: frames, audio and accessibility text explained.">
+<meta property="og:url" content="https://zohin-x.github.io/screen-dive/what-leaves-your-computer/">
+<meta property="og:image" content="https://zohin-x.github.io/screen-dive/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:modified_time" content="2026-12-23">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://zohin-x.github.io/screen-dive/og.png">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href=".././" aria-label="Screen Dive home">
+      <img class="light" src="../assets/screendive-logo-light.png" alt="Screen Dive by Zohin-X" width="168" height="36">
+      <img class="dark" src="../assets/screendive-logo-dark.png" alt="Screen Dive by Zohin-X" width="168" height="36">
+    </a>
+    <nav aria-label="Main">
+      <a href="../screendive-vs-openai-skydive/">Vs OpenAI Skydive</a>
+      <a href="../best-openai-skydive-alternatives/">Alternatives</a>
+      <a href="../what-leaves-your-computer/">Privacy</a>
+      <a class="nav-gh" href="https://github.com/Zohin-X/screen-dive">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main>
+<article class="wrap">
+  <h1>What leaves your computer</h1>
+  <p><b>Screen Dive streams your screen and voice to the model you choose while it runs; nothing is sent until you accept a disclosure naming the providers.</b> There is no telemetry. With a local model, the screen, voice and app text can stay on your machine.</p>
+  <p class="dateline">Updated 23 Dec 2026. This describes the Freefall-derived engine at Screen Dive 0.3.0.</p>
+
+  <h2>Disclosure first</h2>
+  <p>The first time it runs, Screen Dive shows one screen: "Screen Dive sends your screen, your voice and the text of the app you are using to &lt;provider&gt; while it is running." You accept once. While connected, the menu bar says what is sent and where. The Windows and Linux preview clients name the hosted services in the terminal and wait for Enter before the first frame; the answer is stored in <code>~/.screendive/client-consent.json</code>.</p>
+
+  <table>
+    <thead><tr><th>What</th><th>Whole screen (default)</th><th>Private mode (one app)</th></tr></thead>
+    <tbody>
+      <tr><td>Screen frames</td><td>Every window on the display you use</td><td>That app's windows only, the rest black</td></tr>
+      <tr><td>Voice</td><td>While you hold push to talk, or while Live is on</td><td>Same</td></tr>
+      <tr><td>Accessibility text</td><td>The app being acted on; never password fields</td><td>That app only; never password fields</td></tr>
+    </tbody>
+  </table>
+
+  <h2>Who gets what</h2>
+  <ul>
+    <li><b>Your planner model</b> (OpenRouter, OpenAI, Anthropic, Google, DeepSeek or your local server): newest frame, task, accessibility text and per-app notes, once per planning turn.</li>
+    <li><b>Live model</b> (Google by default, or OpenAI), while Live is on: voice and screen, about one frame a second while you talk.</li>
+    <li><b>Speech-to-text</b>: push-to-talk audio goes to the configured STT provider (OpenAI by default, DeepSeek or Gemini), or stays on your machine with a local Whisper server or downloaded on-device speech model.</li>
+    <li><b>Decision model</b>: bounded questions about speech, completion, risk and stale plans, to the configured decision backend (or offline heuristics).</li>
+  </ul>
+
+  <h2>What is never sent or logged</h2>
+  <ul>
+    <li>Password and secure-field values are never read or sent. Password-manager desktop windows are blacked out in frames on macOS, Windows and Linux X11 (browser extension popups and Linux Wayland are not covered).</li>
+    <li>Typed text is not written to logs or history; only its length and kind, such as <code>[typed 12 chars: password]</code>.</li>
+    <li>API keys are read from the environment at call time, or from the login Keychain for the macOS app, and are never written to files or logs by the brain. Provider errors are scrubbed before display.</li>
+    <li>Timing logs stay in local JSONL files under <code>runs/</code>. No analytics are sent.</li>
+  </ul>
+
+  <h2>Stopping it</h2>
+  <p>Press Esc twice within one second to stop everything and release held keys. Touching the mouse or keyboard pauses the agent in Drive and Dry-run modes. Quit the app or stop <code>screendive serve</code> to end all capture and network traffic.</p>
+</article>
+</main>
+<footer>
+  <nav class="wrap guides" aria-label="Guides"><a href="../best-openai-skydive-alternatives/">Best OpenAI Skydive alternatives</a> · <a href="../screendive-vs-openai-skydive/">Screen Dive vs OpenAI Skydive</a> · <a href="../screendive-vs-opensky/">Screen Dive vs Opensky</a> · <a href="../openai-skydive-alternative-windows/">For Windows</a> · <a href="../openai-skydive-alternative-linux/">For Linux</a> · <a href="../openai-skydive-alternative-france-eu/">France and the EU</a> · <a href="../what-leaves-your-computer/">What leaves your computer</a></nav>
+  <div class="wrap">
+    <span>Screen Dive by Zohin-X, developed by Haani Faad. MIT licensed. Built on the Freefall foundation. Not affiliated with OpenAI, Skydive, Opensky, Freefall or SPARK.</span>
+  </div>
+</footer>
+</body>
+</html>

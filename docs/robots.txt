@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zohin-x.github.io/screen-dive/sitemap.xml

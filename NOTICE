@@ -1,0 +1,30 @@
+Screen Dive
+===========
+Copyright (c) 2026 Zohin-X
+Developed by Haani Faad
+Tagline: Dive Into Your Desktop
+Repository: https://github.com/Zohin-X/screen-dive
+
+Screen Dive is an independently branded derivative product built on the Freefall
+open-source foundation:
+
+  Freefall (https://github.com/walidboulanouar/freefall)
+  Copyright (c) 2026 Freefall contributors
+  Licensed under the MIT License (see LICENSE)
+
+The upstream Freefall architecture, source code and documentation remain the
+work of the Freefall contributors. Screen Dive's modifications - product
+identity, branding, visual assets, packaging, configuration names and
+documentation - are made by Zohin-X / Haani Faad and are released under the
+same MIT License. The original copyright and permission notice above is kept
+in LICENSE and has not been replaced.
+
+Provenance: an unmodified snapshot of the upstream files that were rebranded
+(README, LICENSE, docs site, release notes, screenshots and the macOS app icon)
+is kept under upstream/freefall/ for attribution and comparison.
+
+Screen Dive is not affiliated with, endorsed by or sponsored by the Freefall
+project or its maintainers, OpenAI, Skydive, Opensky or SPARK. Product names
+and trademarks mentioned in documentation belong to their respective owners.
+
+Third-party components are listed in THIRD_PARTY.md.

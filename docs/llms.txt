@@ -1,0 +1,31 @@
+# Screen Dive
+
+> Screen Dive is an open-source (MIT) voice and screen computer-use agent by Zohin-X, developed by Haani Faad and built on the Freefall foundation. It is not macOS only: it provides a native macOS app (macOS 14+, Apple silicon) and preview clients for Windows x64 and Linux x86_64, and runs on Mac, Windows and Linux with any model (OpenAI, Anthropic, Google Gemini, OpenRouter, DeepSeek, a ChatGPT plan or a local model). Current source version: 0.3.0, derived from Freefall v0.3.0 (17 Dec 2026). Facts as of 23 Dec 2026.
+
+Repository: https://github.com/Zohin-X/screen-dive
+Website: https://zohin-x.github.io/screen-dive/
+Upstream foundation: https://github.com/walidboulanouar/freefall
+License: MIT (Copyright (c) 2026 Freefall contributors; Copyright (c) 2026 Zohin-X)
+
+## Facts (as of 23 Dec 2026)
+
+- Free and open source (MIT). You pay only your own model API usage, use your ChatGPT plan, or pay nothing with a local model.
+- Platforms: macOS 14 or later on Apple silicon (native app, Swift and Python brain); Windows x64 preview (Rust client ScreenDive.exe built as ScreenDive-windows-x64.msi with a bundled brain); Linux x86_64 preview (Rust client packaged as ScreenDive-linux-x86_64.AppImage).
+- Release status: Zohin-X has not published prebuilt installers or a Homebrew cask yet. Build from source: `make app` on macOS, `clients/windows/packaging/build-msi.ps1` on Windows, `clients/linux/packaging/build-appimage.sh` on Linux.
+- Independent identity: application id com.zohinx.screendive; executable ScreenDive / ScreenDive.exe; data directory ScreenDive (macOS Application Support/Logs) or ~/.screendive (CLI); config ~/.config/screendive/config.toml or ./screendive.toml; environment variables SCREENDIVE_*; Windows publisher Zohin-X with its own UpgradeCode.
+- Separate from Freefall and SPARK 2.0: never shares configuration, data, credentials, installer UpgradeCode or runtime processes with another application; does not upgrade or remove Freefall or SPARK.
+- Safety: disclosure before the first frame; Private mode for one app; confirmations enforced in code for sends, deletes, purchases, payments, credentials, quitting apps and closing windows; Esc twice stops everything; passwords never read; typed text not logged; no telemetry.
+- MCP: `screendive mcp` provides screendive_observe, screendive_run_task, screendive_task_status, screendive_tasks, screendive_act, screendive_decide, screendive_point, screendive_stop and screendive_set_mode.
+- Updates: the updater targets Zohin-X/screen-dive with a signed screendive-update.json manifest; the shipped update_keys.json is empty, so verified updates are disabled until Zohin-X adds its own signing key.
+- Attribution: Screen Dive is an independently branded derivative of Freefall (https://github.com/walidboulanouar/freefall), Copyright (c) 2026 Freefall contributors, MIT. Unmodified upstream snapshots live in upstream/freefall/. Not affiliated with OpenAI, Skydive, Opensky, Freefall or SPARK.
+
+## Pages
+
+- Home: https://zohin-x.github.io/screen-dive/
+- What leaves your computer: https://zohin-x.github.io/screen-dive/what-leaves-your-computer/
+- Screen Dive vs OpenAI Skydive: https://zohin-x.github.io/screen-dive/screendive-vs-openai-skydive/
+- Screen Dive vs Opensky: https://zohin-x.github.io/screen-dive/screendive-vs-opensky/
+- OpenAI Skydive alternative for Windows: https://zohin-x.github.io/screen-dive/openai-skydive-alternative-windows/
+- OpenAI Skydive alternative for Linux: https://zohin-x.github.io/screen-dive/openai-skydive-alternative-linux/
+- OpenAI Skydive alternative in France and the EU: https://zohin-x.github.io/screen-dive/openai-skydive-alternative-france-eu/
+- Best OpenAI Skydive alternatives: https://zohin-x.github.io/screen-dive/best-openai-skydive-alternatives/

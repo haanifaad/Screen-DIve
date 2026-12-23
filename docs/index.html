@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Screen Dive by Zohin-X: Dive Into Your Desktop</title>
+<meta name="description" content="Screen Dive is an open-source (MIT) voice and screen agent for Mac, Windows and Linux, published by Zohin-X and developed by Haani Faad on the Freefall foundation. Any model, safety checks in code, no telemetry.">
+<link rel="canonical" href="https://zohin-x.github.io/screen-dive/">
+<meta name="robots" content="index, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Screen Dive">
+<meta property="og:title" content="Screen Dive by Zohin-X: Dive Into Your Desktop">
+<meta property="og:description" content="Screen Dive is an open-source (MIT) voice and screen agent for Mac, Windows and Linux, published by Zohin-X and developed by Haani Faad on the Freefall foundation. Any model, safety checks in code, no telemetry.">
+<meta property="og:url" content="https://zohin-x.github.io/screen-dive/">
+<meta property="og:image" content="https://zohin-x.github.io/screen-dive/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="article:modified_time" content="2026-12-23">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://zohin-x.github.io/screen-dive/og.png">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./" aria-label="Screen Dive home">
+      <img class="light" src="assets/screendive-logo-light.png" alt="Screen Dive by Zohin-X" width="168" height="36">
+      <img class="dark" src="assets/screendive-logo-dark.png" alt="Screen Dive by Zohin-X" width="168" height="36">
+    </a>
+    <nav aria-label="Main">
+      <a href="screendive-vs-openai-skydive/">Vs OpenAI Skydive</a>
+      <a href="best-openai-skydive-alternatives/">Alternatives</a>
+      <a href="what-leaves-your-computer/">Privacy</a>
+      <a class="nav-gh" href="https://github.com/Zohin-X/screen-dive">GitHub</a>
+    </nav>
+  </div>
+</header>
+<main>
+  <section class="hero wrap">
+    <h1>Dive Into Your Desktop</h1>
+    <p class="lede"><b>Screen Dive</b> is an open-source (MIT) voice and screen computer-use agent by <b>Zohin-X</b>, developed by <b>Haani Faad</b> and built on the Freefall foundation. Talk or type what you want: it sees the screen, plans one command per line, checks every line through a safety gate and acts in your apps with any model you choose. It runs on Mac, Windows and Linux; Windows and Linux are previews.</p>
+    <p class="muted small">Current source version: 0.3.0, the Screen Dive identity and branding release derived from Freefall v0.3.0 (17 Dec 2026). Prebuilt installers are not yet published by Zohin-X; build from source.</p>
+    <div class="hero-media">
+      <img src="assets/screendive-hero.png" alt="Screen Dive by Zohin-X: a glowing aqua dive mark over a dark navy desktop surface." width="820" height="460" loading="eager">
+    </div>
+  </section>
+
+  <section class="wrap">
+    <h2 id="whats-new">What's new in v0.3.0</h2>
+    <p class="muted small">Derived from Freefall v0.3.0 (17 Dec 2026). <a href="https://github.com/Zohin-X/screen-dive/releases/tag/v0.3.0">v0.3.0 release page</a> (not yet published by Zohin-X; <a href="release-notes/v0.3.0.md">source release notes</a>).</p>
+    <ul>
+      <li><b>Independent Screen Dive identity.</b> New product name, logo, wordmark, palette and app icon by Zohin-X; identifier <code>com.zohinx.screendive</code>; <code>ScreenDive</code> executable and directories.</li>
+      <li><b>Own data and configuration.</b> <code>~/.screendive</code>, <code>~/.config/screendive/config.toml</code>, <code>SCREENDIVE_*</code> environment variables and a separate macOS Keychain / local signing identity.</li>
+      <li><b>Own installer and update feed.</b> New Windows MSI UpgradeCode and Zohin-X publisher, so a Screen Dive install never upgrades, replaces or removes Freefall or SPARK 2.0. The updater targets <code>Zohin-X/screen-dive</code> with its own manifest and empty trust store.</li>
+      <li><b>Same Freefall engine.</b> Planner and decision models, streaming commands, safety gate, macOS app, Windows and Linux preview clients, MCP server, voice and on-device speech.</li>
+    </ul>
+
+    <h2 id="install">Install from source</h2>
+    <p><b>Security:</b> no Screen Dive release binaries exist yet. The only official source is <a href="https://github.com/Zohin-X/screen-dive">https://github.com/Zohin-X/screen-dive</a>; do not download files claiming to be Screen Dive from elsewhere. Once Zohin-X publishes releases, check every download against the release's <code>SHA256SUMS</code>.</p>
+    <p>Prebuilt Screen Dive installers are not published yet: Zohin-X has no release downloads online. The release pipeline produces <code>ScreenDive-macOS.dmg</code> (macOS 14+, Apple silicon), <code>ScreenDive-windows-x64.msi</code> (Windows x64, preview) and <code>ScreenDive-linux-x86_64.AppImage</code> (Linux x86_64, preview); build them from source as described in the <a href="https://github.com/Zohin-X/screen-dive#install-from-source">README</a>.</p>
+    <p><b>macOS</b> (macOS 14 or later, Apple silicon): <code>git clone https://github.com/Zohin-X/screen-dive &amp;&amp; cd screen-dive &amp;&amp; make app &amp;&amp; open app/build/ScreenDive.app</code>. You need the Command Line Tools and Python 3.11+ or uv.</p>
+    <p><b>Windows x64</b> (preview): run <code>pwsh clients/windows/packaging/build-msi.ps1 -HostPython python</code> on Windows with Rust, .NET and PowerShell 7. It builds <code>ScreenDive-windows-x64.msi</code> with <code>ScreenDive.exe</code> and the bundled brain.</p>
+    <p><b>Linux x86_64</b> (preview): run <code>clients/linux/packaging/build-appimage.sh</code> to produce <code>ScreenDive-linux-x86_64.AppImage</code>, or build the Rust client with <code>cargo build --locked --release --manifest-path clients/Cargo.toml -p screendive-linux</code>.</p>
+    <p><b>Brain and CLI only:</b> <code>python3 -m venv .venv &amp;&amp; . .venv/bin/activate &amp;&amp; pip install -e ".[dev]" &amp;&amp; screendive doctor</code>.</p>
+
+    <h2>Why Screen Dive</h2>
+    <ul>
+      <li><b>Mac, Windows and Linux.</b> One open-source agent on all three; Windows and Linux clients are previews derived from Freefall v0.3.0.</li>
+      <li><b>Any model.</b> OpenAI, Anthropic, Google Gemini, OpenRouter, DeepSeek, a ChatGPT plan, or a local model with Ollama, LM Studio or vLLM.</li>
+      <li><b>Free and open source.</b> MIT licensed, with the original Freefall copyright and permission notice preserved. You pay only your own model API usage, or nothing with a local model.</li>
+      <li><b>Safety checks in code.</b> Confirmations before sending, deleting, buying, paying, entering credentials, quitting an app or closing a window are enforced on your computer. Press Esc twice to stop everything.</li>
+      <li><b>Disclosure and Private mode.</b> Screen Dive names every hosted service that receives your screen, voice or accessibility text before the first frame; Private mode limits capture to one app. No telemetry. <a href="what-leaves-your-computer/">What leaves your computer</a>.</li>
+      <li><b>Other agents can drive it.</b> The <code>screendive mcp</code> server exposes observe, task, act, decide, point, stop and mode tools to Claude Code, Codex, Cursor and other MCP clients.</li>
+    </ul>
+
+    <h2>Independent from Freefall and SPARK 2.0</h2>
+    <p>Screen Dive uses its own application identifier (<code>com.zohinx.screendive</code>), executable names, configuration and data directories, Keychain service, local signing identity, Windows UpgradeCode, Homebrew cask name and GitHub repository. It does not share configuration, databases, credentials, agents or runtime processes with another application and never opens or replaces SPARK 2.0. Upstream attribution and unmodified provenance snapshots live in <code>NOTICE</code> and <code>upstream/freefall/</code>.</p>
+
+    <h2>Read next</h2>
+    <ul class="links">
+      <li><a href="best-openai-skydive-alternatives/">Best OpenAI Skydive alternatives</a><br><span class="muted small">How Screen Dive compares and where to build it from.</span></li>
+      <li><a href="screendive-vs-openai-skydive/">Screen Dive vs OpenAI Skydive</a><br><span class="muted small">Models, price, platforms, region limits and safety, side by side.</span></li>
+      <li><a href="screendive-vs-opensky/">Screen Dive vs Opensky</a><br><span class="muted small">Two open-source approaches compared.</span></li>
+      <li><a href="openai-skydive-alternative-windows/">For Windows</a> and <a href="openai-skydive-alternative-linux/">for Linux</a><br><span class="muted small">What the preview clients do and how to build them.</span></li>
+      <li><a href="openai-skydive-alternative-france-eu/">France and the EU</a><br><span class="muted small">No Business Premium seat needed, and local models keep data on your machine.</span></li>
+      <li><a href="what-leaves-your-computer/">What leaves your computer</a><br><span class="muted small">Frames, audio and accessibility text, per provider.</span></li>
+    </ul>
+  </section>
+</main>
+<footer>
+  <nav class="wrap guides" aria-label="Guides"><a href="best-openai-skydive-alternatives/">Best OpenAI Skydive alternatives</a> · <a href="screendive-vs-openai-skydive/">Screen Dive vs OpenAI Skydive</a> · <a href="screendive-vs-opensky/">Screen Dive vs Opensky</a> · <a href="openai-skydive-alternative-windows/">For Windows</a> · <a href="openai-skydive-alternative-linux/">For Linux</a> · <a href="openai-skydive-alternative-france-eu/">France and the EU</a> · <a href="what-leaves-your-computer/">What leaves your computer</a></nav>
+  <div class="wrap">
+    <span>Screen Dive by Zohin-X, developed by Haani Faad. MIT licensed. Built on the Freefall foundation. Not affiliated with OpenAI, Skydive, Opensky, Freefall or SPARK.</span>
+  </div>
+</footer>
+</body>
+</html>
