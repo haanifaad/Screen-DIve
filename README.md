@@ -56,6 +56,14 @@ Screen Dive is a separate product from its Freefall foundation and from SPARK 2.
 
 ## Install from source
 
+**Security:** Screen Dive has no published release or prebuilt installer yet. When Zohin-X publishes one, use only official downloads from https://github.com/Zohin-X/screen-dive/releases (verified against SHA256SUMS), the installer at https://zohin-x.github.io/screen-dive/install.sh, and links under https://github.com/Zohin-X/screen-dive/releases/latest/download/. Report look-alike builds at https://github.com/Zohin-X/screen-dive/issues. Every official file is listed in SHA256SUMS from the same release.
+
+```sh
+curl -fsSL https://zohin-x.github.io/screen-dive/install.sh | sh   # once Zohin-X publishes a release
+```
+
+Until then, build from the source below.
+
 ### macOS (app and brain)
 
 Requirements: macOS 14+, Apple silicon, Command Line Tools (`xcode-select --install`, Swift 6), and Python 3.11+ or [uv](https://docs.astral.sh/uv/).
@@ -100,7 +108,7 @@ The installed layout is `bin\ScreenDive.exe`, `bin\screendive-brain.cmd`, `scree
 Requirements: Linux x86_64 with the Rust toolchain and the native libraries documented in `clients/linux/packaging/build-appimage.sh` (GTK/AT-SPI and the packaging tools it checks for).
 
 ```bash
-clients/linux/packaging/build-appimage.sh      # writes .scratch/appimage/ScreenDive-x86_64.AppImage
+clients/linux/packaging/build-appimage.sh      # writes .scratch/appimage/ScreenDive-linux-x86_64.AppImage
 cargo build --locked --release --manifest-path clients/Cargo.toml -p screendive-linux
 ```
 

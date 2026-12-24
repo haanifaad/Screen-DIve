@@ -45,7 +45,7 @@
   <h2 id="install">Install Screen Dive on Linux</h2>
   <ol>
     <li>Install the Rust toolchain pinned by the project (<code>1.98.1</code>) and the build packages required by <code>clients/linux/packaging/build-appimage.sh</code>.</li>
-    <li>Clone <a href="https://github.com/Zohin-X/screen-dive">https://github.com/Zohin-X/screen-dive</a> and run <code>clients/linux/packaging/build-appimage.sh</code> to produce <code>.scratch/appimage/ScreenDive-x86_64.AppImage</code>.</li>
+    <li>Clone <a href="https://github.com/Zohin-X/screen-dive">https://github.com/Zohin-X/screen-dive</a> and run <code>clients/linux/packaging/build-appimage.sh</code> to produce <code>.scratch/appimage/ScreenDive-linux-x86_64.AppImage</code>.</li>
     <li>Or build the client alone: <code>cargo build --locked --release --manifest-path clients/Cargo.toml -p screendive-linux</code>.</li>
     <li>Run the brain with <code>screendive serve</code> and the client with <code>--private APP</code> to bind capture to one app. Dry run is the default.</li>
   </ol>

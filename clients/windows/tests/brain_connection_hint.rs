@@ -6,7 +6,7 @@ use std::net::TcpListener;
 use std::process::Command;
 
 fn run(url: &str) -> (Option<i32>, String) {
-    let output = Command::new(env!("CARGO_BIN_EXE_screendive-windows"))
+    let output = Command::new(env!("CARGO_BIN_EXE_ScreenDive"))
         .args(["--fake", "--brain", url])
         .output()
         .unwrap();

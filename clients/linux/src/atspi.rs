@@ -110,6 +110,7 @@ pub fn to_ax(a: &Accessible, app: TargetBinding) -> AxNode {
         id: None,
         value: if secure { None } else { a.text.clone() },
         enabled: a.enabled,
+        states: Vec::new(),
         secure,
         focused: a.focused,
         owner: Some(app),

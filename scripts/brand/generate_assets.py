@@ -7,8 +7,7 @@ aqua gradient on deep ocean navy. Everything here is original artwork made for
 Screen Dive and reproducible from this file.
 
 Usage:
-    python scripts/brand/generate_assets.py            # write all tracked assets
-    python scripts/brand/generate_assets.py --preview  # also write preview PNGs
+    python scripts/brand/generate_assets.py
 
 Needs Pillow only (already a brain dependency). Fonts: Bahnschrift / Segoe UI
 on Windows; falls back to Pillow's built-in scalable font elsewhere.
@@ -395,9 +394,7 @@ def write_icns(path: Path) -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--preview", action="store_true", help="also write 512px icon previews next to the sources")
-    args = ap.parse_args()
+    argparse.ArgumentParser(description=__doc__).parse_args()
 
     light = logo("light")
     dark = logo("dark")
@@ -406,11 +403,11 @@ def main() -> None:
     write_png(light, ROOT / "docs/assets/screendive-logo-light.png")
     write_png(dark, ROOT / "docs/assets/screendive-logo-dark.png")
     write_png(hero(), ROOT / "assets/screendive-hero.png")
+    write_png(hero(), ROOT / "docs/assets/screendive-hero.png")
     write_png(og_card(), ROOT / "docs/og.png")
     write_ico(ROOT / "assets/screendive.ico")
     write_icns(ROOT / "app/Resources/AppIcon.icns")
-    if args.preview:
-        write_png(app_icon(512), ROOT / "assets/screendive-icon.png")
+    write_png(app_icon(512), ROOT / "assets/screendive-icon.png")
 
 
 if __name__ == "__main__":

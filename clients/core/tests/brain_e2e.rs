@@ -333,7 +333,7 @@ fn the_brain_this_launch_started_proves_its_owner_token_before_any_frame() {
         return;
     };
     let addr = screendive_client_core::transport::loopback_addr(&b.url).unwrap();
-    assert_eq!(owner::listener(addr, Duration::from_secs(1)), Listener::Screen Dive);
+    assert_eq!(owner::listener(addr, Duration::from_secs(1)), Listener::ScreenDive);
 
     let a = parse_args(&[
         "--fake".into(),

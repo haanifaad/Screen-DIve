@@ -70,6 +70,7 @@ from ..types import Frame
 from ..platforms import resolve_platform
 from .prompt import build_context, system_prompt
 from .stream_guard import StreamGuard
+from .verify import CycleDetector, state_fingerprint
 
 DEICTIC = re.compile(r"\b(this|that|these|those|here|there|it)\b", re.I)
 # How long a run or batch that ends on an error, a cancel or a closed
@@ -225,6 +226,7 @@ def sends_keys(cmd: Command) -> bool:
 @dataclass
 class BrainConfig:
     max_turns: int = 6
+    max_turns_cap: int = 16  # upper bound when structured subgoals extend a multi-step run
     max_seconds: float = 120.0
     max_tokens: int = 600
     frames_per_turn: int = 1
@@ -709,6 +711,7 @@ class Brain:
         self._turn_actions: list[str] = []
         self._prev_actions: list[str] = []
         self._repeat_streak = 0
+        self._cycle_detector = CycleDetector()
         self._refused_streak = 0  # turns in a row that ran nothing because every line was refused
         self.replans_skipped = 0  # stale-plan checks the element table answered without a frame upload
         # Areas (changed_rect) that changed on their own during this task, not
@@ -2578,6 +2581,23 @@ class Brain:
                 "the task. Do something different, or say what is blocking you. The same actions again will be "
                 "skipped."
             )
+            return False
+        if not self.cfg.dry_run:
+            frame_now = self.ring.newest()
+            table_now = (
+                self.elements.for_frame(frame_now.width, frame_now.height)
+                if self.elements is not None and frame_now is not None
+                else None
+            )
+            sig = state_fingerprint(frame_now, table_now, self.client_focus())
+            cycle = self._cycle_detector.record(sig, acts, moved=moved)
+            if cycle.kind == "stuck":
+                result.status = "stuck"
+                result.error = cycle.message
+                self._log("cycle_stuck", turn=self._turn_no)
+                return True
+            if cycle.kind == "warn":
+                self.feedback.append(cycle.message)
         return False
 
     async def _replan_watch(self, request_t: float) -> None:
@@ -2695,10 +2715,17 @@ class Brain:
                     )
                 elif cmd.verb in ("click", "double", "el_press"):
                     no_change = True
-                    self.feedback.append(
-                        f"No visible screen change after {cmd.as_written}. "
-                        "Verify the target position or try a different control."
-                    )
+                    if self.cfg.background:
+                        self.feedback.append(
+                            f"No visible screen change after {cmd.as_written} in Background mode. "
+                            "Some apps (Chromium/Electron/WinUI) ignore background messages: "
+                            "prefer press #N / type #N or switch to Drive mode if the target does not respond."
+                        )
+                    else:
+                        self.feedback.append(
+                            f"No visible screen change after {cmd.as_written}. "
+                            "Verify the target position or try a different control."
+                        )
             self._last_mutating_cmd = None
         return no_change
 
@@ -2936,9 +2963,10 @@ class Brain:
         await self.ground_target(utterance, self.ring.newest() or first)
         result = RunResult("max_turns")
         turn = 0
+        budget = self.cfg.max_turns
         reread = False  # this turn was already planned again after an unreadable reply (#1060)
         blip_retried = False  # this turn was already planned again after a model blip
-        while turn < self.cfg.max_turns:
+        while turn < budget:
             if self.killswitch.stopped:
                 result.status = "stopped"
                 result.summary = self.killswitch.reason or "stopped"
@@ -2964,6 +2992,7 @@ class Brain:
                 and not self._retyped  # typing the same text again is not progress (public #1313)
                 and self.cfg.early_done_threshold is not None
                 and self.decider is not None
+                and getattr(self.decider, "name", "") not in ("local", "heuristic", "none")
                 and not self.cfg.dry_run
             ):
                 # Overlap: the planner starts on the same frame while step_done
@@ -3177,6 +3206,9 @@ class Brain:
             await self._settle()
             if self._after_repeat(changes0, result):
                 break
+            if turn >= budget and budget < self.cfg.max_turns_cap and self.tasks.has_pending_subgoals():
+                budget = min(self.cfg.max_turns_cap, budget + 2)
+                self._log("budget_extended", turn=turn, budget=budget)
         if self.interrupted.is_set():
             # The loop ended with an interrupt still pending: no turn was left to
             # plan again. A takeover ends the run as the user stopping it; saying

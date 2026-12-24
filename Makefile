@@ -157,7 +157,7 @@ check-linux:
 e2e-linux: venv
 	SCREENDIVE_PYTHON=$(abspath $(PY)) clients/linux/scripts/e2e.sh
 
-# Linux x86_64 only: builds .scratch/appimage/ScreenDive-x86_64.AppImage. Never publishes.
+# Linux x86_64 only: builds .scratch/appimage/ScreenDive-linux-x86_64.AppImage. Never publishes.
 appimage-linux:
 	clients/linux/packaging/build-appimage.sh
 

@@ -292,6 +292,9 @@ pub struct AxElement {
     /// `Some(false)` for a disabled element; omitted when enabled.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub enabled: Option<bool>,
+    /// Optional accessibility state flags (`selected`, `checked`, `expanded`, ...).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub states: Option<Vec<String>>,
     /// Title and text of the dialog, sheet or alert the element sits in
     /// (`Delete "Report 12"? This cannot be undone.`), for the brain's
     /// safety gate; omitted outside a dialog.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from ..brain.loop import RunResult
 from ..clock import ActionTiming
 from ..tasks.routines import Routine, RoutineError
@@ -82,6 +84,9 @@ async def _replay(brain, routine: Routine) -> RunResult | None:
     for index, step in enumerate(routine.steps, 1):
         if _stopped(session, brain):
             return RunResult("stopped")
+        if step.action == "wait":
+            await asyncio.sleep(0.5)
+            continue
         # Frames held by the app: the newest is from before the hold, so no
         # step resolves on it. Wait for a newer one, or stop and name the cause.
         why = await brain._wait_frames()
@@ -98,6 +103,10 @@ async def _replay(brain, routine: Routine) -> RunResult | None:
         frame = brain.ring.newest()
         if not table or not frame or table.frame_seq != frame.seq or not table.fits(frame.width, frame.height):
             return None
+        if step.action == "expect":
+            if not step.check_state(table):
+                return None
+            continue
         cmd = step.resolve(table, routine.request)
         if cmd is None:
             return None

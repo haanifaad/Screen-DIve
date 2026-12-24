@@ -545,3 +545,19 @@ def test_a_change_stamped_with_the_dispatch_time_still_counts_as_a_change():
     _screen_moves_after_each_action(brain)
     result = asyncio.run(brain.run("submit the form"))
     assert result.status == "done" and result.turns == 1 and len(provider.calls) == 1
+
+
+def test_early_done_skipped_for_local_decider():
+    """Offline heuristic deciders return a fixed 0.5 for step_done and cannot
+    verify completion; skip speculative _early_done calls on them."""
+    from screendive.decide.local import LocalDecider
+
+    brain, provider, _, _ = _live(
+        ["click 10 10\n", 'done "finished"\n'],
+        decider=LocalDecider(),
+        early_done_threshold=0.5,
+        verify_done=False,
+    )
+    _screen_moves_after_each_action(brain)
+    result = asyncio.run(brain.run("click the button"))
+    assert result.status == "done" and result.turns == 2 and len(provider.calls) == 2

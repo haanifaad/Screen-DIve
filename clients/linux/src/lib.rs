@@ -37,8 +37,11 @@ pub mod monitor;
 pub mod pixels;
 pub mod portal;
 pub mod proc;
+pub mod sway_niri;
 pub mod target;
+pub mod ui;
 pub mod windows;
+pub mod wm;
 
 #[cfg(target_os = "linux")]
 pub mod atspi_dbus;

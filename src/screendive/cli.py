@@ -1579,6 +1579,28 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["parakeet:v3", "canary:180m-flash", "whisper:small", "whisper:turbo"],
     )
     speech.set_defaults(func=cmd_speech_model)
+    lmod = sub.add_parser("local-model", help="resource-aware local vision model: preflight, status or install")
+    lmod.add_argument("action", choices=["status", "preflight", "install"])
+    lmod.add_argument("model", nargs="?", default="qwen3-vl:2b")
+    lmod.add_argument("--json", action="store_true", help="print JSON status")
+    lmod.set_defaults(func=cmd_local_model)
+    chk = sub.add_parser("check", help="run non-destructive computer readiness diagnostics")
+    chk.add_argument("--json", action="store_true", help="print JSON report")
+    chk.set_defaults(func=cmd_check)
+    cst = sub.add_parser("costs", help="estimate hourly and session USD cost for a provider")
+    cst.add_argument("provider", nargs="?", default="openai:gpt-6-luna")
+    cst.add_argument("--commands-per-hour", type=int, default=30)
+    cst.add_argument("--json", action="store_true")
+    cst.set_defaults(func=cmd_costs)
+    prb = sub.add_parser("probe-gateway", help="test an OpenAI-compatible gateway URL with a 1x1 JPEG")
+    prb.add_argument("base_url")
+    prb.add_argument("--model")
+    prb.add_argument("--api-key")
+    prb.add_argument("--json", action="store_true")
+    prb.set_defaults(func=cmd_probe_gateway)
+    exp = sub.add_parser("export", help="export redacted diagnostics and session metadata")
+    exp.add_argument("--format", choices=["json", "md"], default="json")
+    exp.set_defaults(func=cmd_export)
     mcp = sub.add_parser("mcp", help="expose local brain tools over stdio or HTTP")
     mcp.add_argument("--http", metavar="127.0.0.1:8766")
     mcp.set_defaults(func=cmd_mcp)
@@ -1599,6 +1621,115 @@ def build_parser() -> argparse.ArgumentParser:
     nsub.add_parser("clear", help="forget all notes for all apps")
     notes.set_defaults(func=cmd_notes)
     return p
+
+
+def cmd_local_model(args) -> int:
+    from . import local_models
+
+    if args.action == "preflight":
+        pre = local_models.preflight_check(args.model)
+        if args.json:
+            print(json.dumps(pre.__dict__))
+        else:
+            print(f"{args.model}: {'OK' if pre.ok else 'FAIL'} (RAM {pre.ram_gb} GB / {pre.required_ram_gb} GB, disk {pre.free_disk_gb} GB / {pre.required_disk_gb} GB)")
+            if pre.reason:
+                print(pre.reason)
+        return 0 if pre.ok else 1
+    if args.action == "install":
+        try:
+            path = local_models.install_vision_model(args.model)
+        except Exception as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        print(f"Installed {args.model} to {path}")
+        return 0
+    status = local_models.local_setup_status(vision_spec=args.model)
+    if args.json:
+        print(json.dumps(status))
+    else:
+        print(f"Vision ({status['vision_spec']}): {'installed' if status['vision_installed'] else 'not installed'}")
+        print(f"Speech ({status['stt_spec']}): {'installed' if status['stt_installed'] else 'not installed'}")
+        print(f"System: {status['ram_gb']} GB RAM, {status['free_disk_gb']} GB free disk")
+    return 0
+
+
+def cmd_check(args) -> int:
+    from . import diagnostics
+
+    rows = diagnostics.run_computer_check(
+        platform=sys.platform,
+        capture_probe=lambda: True,
+        display_probe=lambda: {"x": 0, "y": 0, "width": 1920, "height": 1080, "scale": 1.0},
+        focus_probe=None,
+        pointer_probe=lambda: {"x": 0, "y": 0},
+        voice_mode="local",
+        speech_probe=lambda: False,
+    )
+    if args.json:
+        print(json.dumps(diagnostics.rows_to_dicts(rows)))
+    else:
+        print(diagnostics.format_check_report(rows))
+    return 0 if all(r.ok or r.skipped for r in rows) else 1
+
+
+def cmd_costs(args) -> int:
+    from . import costs
+
+    est = costs.estimate_cost(args.provider, commands_per_hour=args.commands_per_hour)
+    if args.json:
+        print(json.dumps(est.to_dict()))
+    else:
+        print(
+            f"{est.provider_spec}: ${est.one_hour_usd:.2f}/1h, "
+            f"${est.five_hours_usd:.2f}/5h, ${est.eight_hours_usd:.2f}/8h "
+            f"({est.commands_per_hour} cmds/h)"
+        )
+    return 0
+
+
+def cmd_probe_gateway(args) -> int:
+    from .providers import probe
+
+    res = probe.probe_gateway(args.base_url, api_key=args.api_key, model=args.model)
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "ok": res.ok,
+                    "base_url": res.base_url,
+                    "models": list(res.models),
+                    "tested_model": res.tested_model,
+                    "vision_ok": res.vision_ok,
+                    "error": res.error,
+                }
+            )
+        )
+    else:
+        print(f"{res.base_url}: {'OK' if res.ok else 'FAIL'} ({res.tested_model or 'none'}) {res.error or ''}".strip())
+    return 0 if res.ok else 1
+
+
+def cmd_export(args) -> int:
+    from . import diagnostics, export
+
+    cfg = load_config()
+    rows = diagnostics.run_computer_check(
+        platform=sys.platform,
+        capture_probe=lambda: True,
+        display_probe=lambda: {"x": 0, "y": 0, "width": 1920, "height": 1080, "scale": 1.0},
+        focus_probe=None,
+        pointer_probe=lambda: {"x": 0, "y": 0},
+        voice_mode="local",
+        speech_probe=lambda: False,
+    )
+    bundle = export.build_export_bundle(
+        provider=cfg.provider,
+        mode="dry-run",
+        capture_mode="screen",
+        checks=rows,
+    )
+    print(export.export_markdown(bundle) if args.format == "md" else export.export_json(bundle))
+    return 0
 
 
 def _running_apps() -> list[tuple[str, str]]:

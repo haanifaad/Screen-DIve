@@ -15,7 +15,7 @@ from io import BytesIO
 
 from PIL import Image
 
-from .. import draw, instant
+from .. import browser, diagnostics, draw, i18n, instant, numbers, record
 from ..act.events import sync_held
 from ..app_notes import AppNotes
 from ..audio import local_speech
@@ -39,6 +39,7 @@ from ..safety.acting import AgentActing, LockUnavailable
 from ..safety import egress
 from ..safety.gate import TypedLine
 from ..tasks import TaskStore
+from ..tasks.learning import WorkflowLesson, learning_command
 from ..tasks.routines import Recording
 from ..typed_text import remember as remember_typed
 from ..typed_text import scrub as scrub_typed
@@ -388,6 +389,8 @@ class Session:
         self.user_tasks = set()  # task ids the user started in the app (origin "user")
         self.routines = {}  # supplied by this client only, never read from another session
         self.displays = {}  # display id -> session.create display info (origin, size in points)
+        self.numbers = numbers.NumberSession()
+        self.lesson: WorkflowLesson | None = None
         self.last_scroll = None  # (brain clock, dx, dy) of the last scroll that ran: "again"
         self.request_pointer = None  # {x, y} global points sent with the current request
         self.telemetry = None  # also set by the bench for planner runs
@@ -1037,6 +1040,7 @@ class Session:
         )
         if planning and not self.local and self.mode == "background" and resolve_platform(self.platform) == "macos":
             b.hints.append(BACKGROUND_HINT)
+        b.lesson = self.lesson
         if planning and self.draw_notes:
             b.hints.extend(self.draw_notes)
             self.draw_notes = []
@@ -1117,6 +1121,28 @@ class Session:
         # A task re-activated from the list or sent to a named provider is
         # always planned by the model.
         if routine is None and key is None and provider is None:
+            text = i18n.translate_instant_phrase(text)
+            if (browser_url := browser.browser_command(text)) is not None:
+                policy = browser.BrowserSessionPolicy.for_url(browser_url)
+                return self._start_local_say(
+                    text,
+                    lambda: f"Sandboxed browser policy ready for {policy.origin} (same-origin, HTTPS-only).",
+                    mode,
+                    user=user,
+                )
+            if (diag_cmd := diagnostics.diagnostics_command(text)) is not None:
+                return self._start_local_say(
+                    text,
+                    lambda: self._run_session_diagnostics() if diag_cmd == "check" else "Use: check my computer",
+                    mode,
+                    user=user,
+                )
+            if (rec_secs := record.parse_record_command(text)) is not None:
+                return self._start_local_record(text, rec_secs, mode, user=user)
+            if (learn_cmd := learning_command(text)) is not None:
+                return self._start_local_learning(text, learn_cmd, mode, user=user)
+            if (num_cmd := numbers.parse_number_command(text, active=self.numbers.active)) is not None:
+                return self._start_local_numbers(text, num_cmd, mode, decider, user=user)
             # Browser shortcuts need the app input goes to: the target, else
             # the app the client reports in front (None when it does not say).
             front = self.state.get("frontmost_app")
@@ -1336,6 +1362,151 @@ class Session:
         "no_change": "scrolled, but nothing on screen moved. Point at what should scroll and say it again.",
         "unchecked": "scroll sent, but no new screen frame came to check that anything moved.",
     }
+
+    def _start_local_say(self, text, produce, mode=None, user=False):
+        self.mode = mode or self.mode
+        t = self.tasks.add(text, activate=True)
+        if user:
+            self.user_tasks.add(t.id)
+        self.stopped.discard(t.id)
+        self.asked.discard(t.id)
+        self.current = t.id
+
+        async def _run():
+            try:
+                msg = produce()
+                self.tasks.done(t.id)
+                await self.emit("say", text=msg)
+            finally:
+                await self.publish_tasks()
+                await self.emit("computer.label.updated", label="Listening")
+
+        self.job = asyncio.create_task(_run())
+        return self.describe(t)
+
+    def _run_session_diagnostics(self) -> str:
+        frame = self.ring.newest()
+        disp = next(iter(self.displays.values()), None)
+        display_info = None
+        if isinstance(disp, dict) and disp.get("size"):
+            w, h = disp["size"]
+            origin = disp.get("origin") or [0, 0]
+            display_info = {"x": origin[0], "y": origin[1], "width": w, "height": h, "scale": disp.get("scale", 1.0)}
+        elif frame is not None:
+            display_info = {"x": 0, "y": 0, "width": frame.width, "height": frame.height, "scale": 1.0}
+        ptr = self.state.get("pointer")
+        focus_ok = bool(self.state.get("ax_focus")) if "ax.elements" in self.capabilities else None
+        stt = getattr(self.cfg, "stt", "off")
+        voice_mode = "off" if stt in ("off", "", None) else ("local" if voice_stays_local(self.cfg) else "remote")
+        rows = diagnostics.run_computer_check(
+            platform=self.platform or sys.platform,
+            restricted=self.capture_mode == "app",
+            capture_probe=lambda: frame is not None,
+            display_probe=(lambda: display_info) if display_info else None,
+            focus_probe=(lambda: focus_ok) if focus_ok is not None else None,
+            pointer_probe=(lambda: ptr) if isinstance(ptr, dict) else None,
+            voice_mode=voice_mode,
+            speech_probe=lambda: True,
+        )
+        return diagnostics.format_check_report(rows)
+
+    def _start_local_record(self, text, secs: int, mode=None, user=False):
+        if secs <= 0:
+            return self._start_local_say(text, lambda: "Choose 1 to 15 seconds to record.", mode, user=user)
+        self.mode = mode or self.mode
+        t = self.tasks.add(text, activate=True)
+        if user:
+            self.user_tasks.add(t.id)
+        self.current = t.id
+
+        async def _run():
+            try:
+                frames: list[bytes] = []
+                deadline = time.monotonic() + secs
+                while time.monotonic() < deadline:
+                    f = self.ring.newest()
+                    if f is not None:
+                        frames.append(f.jpeg)
+                    await asyncio.sleep(0.125)
+                if frames:
+                    res = record.save_frames(frames, fps=8)
+                    msg = f"Saved {res.frames} silent frames to {res.path}"
+                else:
+                    res = await asyncio.to_thread(record.record_screen, secs)
+                    msg = f"Saved {res.frames} silent frames to {res.path}"
+                self.tasks.done(t.id)
+                await self.emit("say", text=msg)
+            except Exception as exc:
+                self.tasks.note(f"record failed: {exc}", t.id)
+                await self.emit("error", code="record", message=f"Recording failed: {exc}"[:200])
+            finally:
+                await self.publish_tasks()
+                await self.emit("computer.label.updated", label="Listening")
+
+        self.job = asyncio.create_task(_run())
+        return self.describe(t)
+
+    def _start_local_learning(self, text, cmd: dict[str, str], mode=None, user=False):
+        action = cmd["action"]
+        if action == "learn":
+            self.lesson = WorkflowLesson(cmd["name"])
+            msg = f"Learning workflow '{cmd['name']}'. Run your steps, then say 'review workflow'."
+        elif action == "cancel":
+            self.lesson = None
+            msg = "Workflow learning cancelled."
+        elif action == "review":
+            draft = self.lesson.draft() if self.lesson else None
+            msg = f"Draft {draft['name']}: {json.dumps(draft['lines'])}" if draft else "No workflow steps recorded yet."
+        else:
+            msg = "Use: learn workflow <name>, review workflow, or cancel workflow."
+        return self._start_local_say(text, lambda: msg, mode, user=user)
+
+    def _start_local_numbers(self, text, cmd, mode=None, decider=None, user=False):
+        if cmd == 0:
+            return self._start_local_say(text, lambda: "No numbered control matched that selection.", mode, user=user)
+        if cmd == "hide":
+            lines = self.numbers.hide()
+            if "draw" not in self.capabilities:
+                return self._start_local_say(text, lambda: "Cleared numbers.", mode, user=user)
+            return self._start_raw_lines(text, lines, mode, decider, user=user)
+        if cmd == "show":
+            table = self.elements.latest
+            if table is None:
+                return self._start_local_say(text, lambda: "No accessible controls are available yet.", mode, user=user)
+            badges, draw_lines = self.numbers.show(table)
+            if not badges:
+                return self._start_local_say(text, lambda: "No actionable controls found.", mode, user=user)
+            if "draw" in self.capabilities:
+                return self._start_raw_lines(text, draw_lines, mode, decider, user=user)
+            summary = ", ".join(f"{b.number}: {b.label or b.role}" for b in badges[:10])
+            return self._start_local_say(text, lambda: summary, mode, user=user)
+        line = self.numbers.resolve(int(cmd))
+        if line is None:
+            return self._start_local_say(text, lambda: "Show numbers first or pick a valid number.", mode, user=user)
+        return self._start_raw_lines(text, [line], mode, decider, user=user)
+
+    def _start_raw_lines(self, text, lines: list[str], mode=None, decider=None, user=False):
+        self.mode = mode or self.mode
+        t = self.tasks.add(text, activate=True)
+        if user:
+            self.user_tasks.add(t.id)
+        self.stopped.discard(t.id)
+        self.asked.discard(t.id)
+        self.current = t.id
+
+        async def _run():
+            try:
+                b = self.brain(decider=decider, model=NoModel())
+                b.table = self.elements.latest
+                await self.publish_tasks()
+                await b.raw(lines)
+                self.tasks.done(t.id)
+            finally:
+                await self.publish_tasks()
+                await self.emit("computer.label.updated", label="Listening")
+
+        self.job = asyncio.create_task(_run())
+        return self.describe(t)
 
     def start_instant(self, text, intent, mode=None, decider=None, user=False):
         """Run an instant command as a task of its own (src/screendive/instant.py)."""

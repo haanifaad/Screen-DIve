@@ -69,7 +69,7 @@ pub enum Listener {
     /// A Screen Dive brain: it upgrades `/v1/screendive-probe` and closes it with
     /// 1008 before any session exists (`server/__init__.py` `websocket`).
     /// No session, key or frame is involved.
-    Screen Dive,
+    ScreenDive,
     /// Any other program (another app holding the port).
     Other,
 }
@@ -93,7 +93,7 @@ pub fn listener(addr: SocketAddr, timeout: Duration) -> Listener {
             return Listener::Other;
         }
         match ws.read() {
-            Ok(Message::Close(Some(frame))) if frame.code == CloseCode::Policy => return Listener::Screen Dive,
+            Ok(Message::Close(Some(frame))) if frame.code == CloseCode::Policy => return Listener::ScreenDive,
             Ok(Message::Close(_)) | Err(_) => return Listener::Other,
             Ok(_) => {}
         }
@@ -123,7 +123,7 @@ pub fn place(asked: SocketAddr, probe: &dyn Fn(SocketAddr) -> Listener) -> Resul
                 moved: None,
             });
         }
-        Listener::Screen Dive => return Ok(Place::Use(asked)),
+        Listener::ScreenDive => return Ok(Place::Use(asked)),
         Listener::Other => {}
     }
     let last = asked.port().saturating_add(MORE_PORTS);
@@ -280,8 +280,8 @@ mod tests {
     }
 
     // Computed with the brain's own owner_proof (server/__init__.py).
-    const PY_APP: &str = "414478ee5e3b3849c5c20943ae231d5df63f434a806eda17eb925f534425b349";
-    const PY_BRAIN: &str = "7347298f512ba4252d77c5c7b308848cf08b82624d70ba197e0e83f342a32351";
+    const PY_APP: &str = "0bbc40d6b154379a3a888629758043102d08ee395961c028f46d4d3a4a62a075";
+    const PY_BRAIN: &str = "00a674bcc75bb2164f66fab6669bf476876a393239707af60fe34c254bf7686b";
 
     #[test]
     fn random_hex_is_fresh_and_long_enough_for_the_brain() {
@@ -312,12 +312,12 @@ mod tests {
                 moved: None
             })
         );
-        let screendive = |_: SocketAddr| Listener::Screen Dive;
+        let screendive = |_: SocketAddr| Listener::ScreenDive;
         assert_eq!(place(addr(8765), &screendive), Ok(Place::Use(addr(8765))));
         // 8765 is another program, 8766 a Screen Dive brain we cannot prove: skip both.
         let busy = |a: SocketAddr| match a.port() {
             8765 => Listener::Other,
-            8766 => Listener::Screen Dive,
+            8766 => Listener::ScreenDive,
             _ => Listener::Nothing,
         };
         match place(addr(8765), &busy).unwrap() {
@@ -373,7 +373,7 @@ mod tests {
             let _ = ws.close(Some(frame));
             let _ = ws.read();
         });
-        assert_eq!(listener(brain_addr, wait), Listener::Screen Dive);
+        assert_eq!(listener(brain_addr, wait), Listener::ScreenDive);
         t.join().unwrap();
     }
 }

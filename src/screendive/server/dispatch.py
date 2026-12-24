@@ -19,6 +19,7 @@ from ..elements import _clean_text
 from ..platforms import resolve_platform
 from ..act.keys import normalize_key
 from ..safety.gate import MODIFIER_KEYS, SafetyGate, _unside
+from ..tasks.learning import WorkflowLesson
 from ..tasks.routines import Recording
 
 
@@ -423,6 +424,7 @@ def client_to_session(at, frame):
 
 class SessionBrain(Brain):
     recording: Recording | None = None
+    lesson: WorkflowLesson | None = None
     _recoveries = 0
     stops_on_refused_line = False  # _dispatch below stops or recovers on each line
 
@@ -584,12 +586,15 @@ class SessionBrain(Brain):
             await s.publish_tasks()
         elif cmd.verb in MUTATING:
             self._recoveries = 0
-            if self.recording is not None and timing.extra.get("verdict") in ("allow", "confirm"):
+            verdict = timing.extra.get("verdict")
+            if self.recording is not None and verdict in ("allow", "confirm"):
                 hit = None
                 if cmd.verb in COORD_VERBS:
                     x, y = ("x1", "y1") if cmd.verb == "drag" else ("x", "y")
                     hit = self._hit(cmd.args[x], cmd.args[y])
                 self.recording.acknowledge(cmd, hit)
+            if self.lesson is not None and verdict in ("allow", "confirm"):
+                self.lesson.record_command(cmd)
 
     def refuses_long_type(self, cmd, timing, assessment) -> bool:
         """A Windows Drive `type` line over WINDOWS_DRIVE_TYPE_CHARS is refused

@@ -31,7 +31,7 @@ DENY = [
     "SCREENDIVE run --LIVE --YES-LIVE --text hi",
     "uvx screendive run --live --yes-live --text hi",
     "~/.local/bin/screendive run --live --yes-live --text hi",
-    "fr''eefall run --live --yes-live --text hi",
+    "scr''eendive run --live --yes-live --text hi",
     "cd ~; screendive run --live --yes-live --text hi",
     "true && screendive run --live --no-confirm --text hi",
     "screendive-client connect --mode drive --confirmations off",

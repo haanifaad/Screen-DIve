@@ -133,7 +133,7 @@ install_macos() {
   xattr -dr com.apple.quarantine "$DEST/ScreenDive.app" 2>/dev/null || true
   say "Installed $DEST/ScreenDive.app"
 
-  if pgrep -x Screen Dive >/dev/null 2>&1; then
+  if pgrep -x ScreenDive >/dev/null 2>&1; then
     say "Screen Dive is running: quit it from the menu bar and open it again to use this version."
   fi
   if [ "${SCREENDIVE_NO_OPEN:-0}" != 1 ]; then

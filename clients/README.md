@@ -107,7 +107,7 @@ model only when you named one (`decider` / `stt` in the config file,
 `SCREENDIVE_DECIDER` / `SCREENDIVE_STT`, `--decider` / `--stt`). Both
 clients print at the start of every run which hosted services the brain sends
 the screen, text or audio to, from its `session.created`; a job an older brain
-does not report is printed as "an unknown service". `ScreenDive.AppImage brain`
+does not report is printed as "an unknown service". `ScreenDive-linux-x86_64.AppImage brain`
 and `screendive-brain.cmd` run by hand do not add the flag.
 
 Consent before the first frame: a run without `--text` connects, prints

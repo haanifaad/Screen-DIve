@@ -46,10 +46,18 @@ fn err(what: &'static str) -> impl Fn(windows::core::Error) -> String {
     move |e| format!("capture: {what}: {e}")
 }
 
+struct Staging {
+    width: u32,
+    height: u32,
+    format: u32,
+    texture: ID3D11Texture2D,
+}
+
 struct D3d {
     device: ID3D11Device,
     context: ID3D11DeviceContext,
     winrt: IDirect3DDevice,
+    staging: Option<Staging>,
 }
 
 impl D3d {
@@ -84,24 +92,53 @@ impl D3d {
         let winrt: IDirect3DDevice = unsafe { CreateDirect3D11DeviceFromDXGIDevice(&dxgi) }
             .and_then(|i| i.cast())
             .map_err(err("WinRT device"))?;
-        Ok(D3d { device, context, winrt })
+        Ok(D3d {
+            device,
+            context,
+            winrt,
+            staging: None,
+        })
     }
 
-    fn read(&self, texture: &ID3D11Texture2D, size: SizeInt32) -> Result<Bgra, String> {
+    fn staging_for(&mut self, desc: &D3D11_TEXTURE2D_DESC) -> Result<&ID3D11Texture2D, String> {
+        let fmt = desc.Format.0 as u32;
+        let matches = self
+            .staging
+            .as_ref()
+            .is_some_and(|s| s.width == desc.Width && s.height == desc.Height && s.format == fmt);
+        if !matches {
+            let mut staging_desc = *desc;
+            staging_desc.Usage = D3D11_USAGE_STAGING;
+            staging_desc.BindFlags = 0;
+            staging_desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ.0 as u32;
+            staging_desc.MiscFlags = 0;
+            let mut texture: Option<ID3D11Texture2D> = None;
+            // SAFETY: valid descriptor and out pointer on the device.
+            unsafe {
+                self.device
+                    .CreateTexture2D(&staging_desc, None, Some(&mut texture))
+                    .map_err(err("staging texture"))?;
+            }
+            let texture = texture.ok_or("capture: no staging texture")?;
+            self.staging = Some(Staging {
+                width: desc.Width,
+                height: desc.Height,
+                format: fmt,
+                texture,
+            });
+        }
+        Ok(&self.staging.as_ref().expect("staging texture initialized").texture)
+    }
+
+    fn read(&mut self, texture: &ID3D11Texture2D, size: SizeInt32) -> Result<Bgra, String> {
         let mut desc = D3D11_TEXTURE2D_DESC::default();
-        // SAFETY: valid out pointer; the staging texture is created, copied,
-        // mapped and unmapped on this thread, and read only while mapped.
+        // SAFETY: valid out pointer; the staging texture is cached on D3d,
+        // copied, mapped and unmapped on this thread, and read only while mapped.
         unsafe {
             texture.GetDesc(&mut desc);
-            desc.Usage = D3D11_USAGE_STAGING;
-            desc.BindFlags = 0;
-            desc.CPUAccessFlags = D3D11_CPU_ACCESS_READ.0 as u32;
-            desc.MiscFlags = 0;
-            let mut staging: Option<ID3D11Texture2D> = None;
-            self.device
-                .CreateTexture2D(&desc, None, Some(&mut staging))
-                .map_err(err("staging texture"))?;
-            let staging = staging.ok_or("capture: no staging texture")?;
+        }
+        let staging = self.staging_for(&desc)?.clone();
+        unsafe {
             self.context.CopyResource(&staging, texture);
             let mut mapped = D3D11_MAPPED_SUBRESOURCE::default();
             self.context
@@ -153,7 +190,7 @@ impl Stream {
     /// The newest frame: drain what Windows queued, keep the last, read it
     /// back. Waits for the first frame; later, an unchanged screen reuses the
     /// previous one.
-    fn latest(&mut self, d3d: &D3d) -> Result<&Bgra, String> {
+    fn latest(&mut self, d3d: &mut D3d) -> Result<&Bgra, String> {
         let deadline = Instant::now()
             + if self.last.is_none() {
                 FIRST_FRAME_WAIT
@@ -315,7 +352,7 @@ impl WinCapture {
                 unsafe { Self::interop()?.CreateForMonitor(m.handle) }.map_err(err("monitor item"))?;
             self.streams.insert(key, Stream::open(&self.d3d, item)?);
         }
-        let d3d = &self.d3d;
+        let d3d = &mut self.d3d;
         let img = self.streams.get_mut(&key).unwrap().latest(d3d)?;
         Ok((img, m.rect))
     }
@@ -327,7 +364,7 @@ impl WinCapture {
                 unsafe { Self::interop()?.CreateForWindow(probe::hwnd(hwnd)) }.map_err(err("window item"))?;
             self.streams.insert(hwnd, Stream::open(&self.d3d, item)?);
         }
-        let d3d = &self.d3d;
+        let d3d = &mut self.d3d;
         self.streams.get_mut(&hwnd).unwrap().latest(d3d)
     }
 

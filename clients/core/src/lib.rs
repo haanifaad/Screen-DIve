@@ -7,9 +7,13 @@
 //! backends behind the traits in [`backend`].
 
 pub mod backend;
+pub mod coach;
 pub mod consent;
+pub mod diagnostics;
 pub mod disclosure;
+pub mod export;
 pub mod fakes;
+pub mod i18n;
 pub mod lines;
 pub mod media;
 pub mod owner;
@@ -21,5 +25,6 @@ pub mod safety;
 pub mod session;
 pub mod transport;
 pub mod typed;
+pub mod update;
 
 pub use session::{Client, ClientConfig};

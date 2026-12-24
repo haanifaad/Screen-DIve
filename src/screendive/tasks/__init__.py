@@ -32,6 +32,16 @@ CREATE TABLE IF NOT EXISTS history (
   text TEXT NOT NULL,
   created REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS subgoals (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  task_id INTEGER NOT NULL,
+  seq INTEGER NOT NULL,
+  title TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('pending','active','done','failed')),
+  expected_state TEXT NOT NULL DEFAULT '',
+  created REAL NOT NULL,
+  updated REAL NOT NULL
+);
 """
 
 
@@ -40,6 +50,16 @@ class Task:
     id: int
     title: str
     status: str
+
+
+@dataclass
+class Subgoal:
+    id: int
+    task_id: int
+    seq: int
+    title: str
+    status: str
+    expected_state: str = ""
 
 
 class TaskStore:
@@ -175,5 +195,85 @@ class TaskStore:
         self.db.commit()
 
     def summary(self) -> str:
-        rows = self.db.execute("SELECT id, title, status FROM tasks WHERE status!='done' ORDER BY id")
-        return "\n".join(f"#{task_id} [{status}] {title}" for task_id, title, status in rows) or "none"
+        rows = self.db.execute("SELECT id, title, status FROM tasks WHERE status!='done' ORDER BY id").fetchall()
+        lines = []
+        for task_id, title, status in rows:
+            lines.append(f"#{task_id} [{status}] {title}")
+            for sg in self.subgoals(task_id):
+                if sg.status in ("active", "pending"):
+                    lines.append(f"  - subgoal {sg.seq} [{sg.status}]: {sg.title}")
+        return "\n".join(lines) or "none"
+
+    def add_subgoals(
+        self, task_id: int, titles: list[str], expected_states: list[str] | None = None
+    ) -> list[Subgoal]:
+        """Attach ordered subgoals to a task, activating the first if none is active."""
+        now = time.time()
+        states = expected_states or [""] * len(titles)
+        existing = self.db.execute("SELECT COUNT(*) FROM subgoals WHERE task_id=?", (task_id,)).fetchone()[0]
+        has_active = (
+            self.db.execute("SELECT 1 FROM subgoals WHERE task_id=? AND status='active'", (task_id,)).fetchone()
+            is not None
+        )
+        created: list[Subgoal] = []
+        with self.db:
+            for idx, title in enumerate(titles):
+                seq = existing + idx + 1
+                st = "active" if (not has_active and idx == 0) else "pending"
+                exp = states[idx] if idx < len(states) else ""
+                cur = self.db.execute(
+                    "INSERT INTO subgoals (task_id, seq, title, status, expected_state, created, updated) VALUES (?,?,?,?,?,?,?)",
+                    (task_id, seq, title, st, exp, now, now),
+                )
+                created.append(Subgoal(cur.lastrowid, task_id, seq, title, st, exp))
+        return created
+
+    def subgoals(self, task_id: int) -> list[Subgoal]:
+        rows = self.db.execute(
+            "SELECT id, task_id, seq, title, status, expected_state FROM subgoals WHERE task_id=? ORDER BY seq, id",
+            (task_id,),
+        ).fetchall()
+        return [Subgoal(*r) for r in rows]
+
+    def active_subgoal(self, task_id: int) -> Subgoal | None:
+        r = self.db.execute(
+            "SELECT id, task_id, seq, title, status, expected_state FROM subgoals WHERE task_id=? AND status='active' ORDER BY seq LIMIT 1",
+            (task_id,),
+        ).fetchone()
+        return Subgoal(*r) if r else None
+
+    def complete_subgoal(self, subgoal_id: int) -> Subgoal | None:
+        row = self.db.execute("SELECT task_id FROM subgoals WHERE id=?", (subgoal_id,)).fetchone()
+        if not row:
+            return None
+        task_id = row[0]
+        now = time.time()
+        with self.db:
+            self.db.execute("UPDATE subgoals SET status='done', updated=? WHERE id=?", (now, subgoal_id))
+            nxt = self.db.execute(
+                "SELECT id FROM subgoals WHERE task_id=? AND status='pending' ORDER BY seq, id LIMIT 1",
+                (task_id,),
+            ).fetchone()
+            if nxt:
+                self.db.execute("UPDATE subgoals SET status='active', updated=? WHERE id=?", (now, nxt[0]))
+        r = self.db.execute(
+            "SELECT id, task_id, seq, title, status, expected_state FROM subgoals WHERE id=?",
+            (subgoal_id,),
+        ).fetchone()
+        return Subgoal(*r) if r else None
+
+    def fail_subgoal(self, subgoal_id: int) -> None:
+        with self.db:
+            self.db.execute("UPDATE subgoals SET status='failed', updated=? WHERE id=?", (time.time(), subgoal_id))
+
+    def has_pending_subgoals(self, task_id: int | None = None) -> bool:
+        if task_id is None:
+            a = self.active()
+            if a is None:
+                return False
+            task_id = a.id
+        row = self.db.execute(
+            "SELECT 1 FROM subgoals WHERE task_id=? AND status IN ('active','pending') LIMIT 1",
+            (task_id,),
+        ).fetchone()
+        return row is not None

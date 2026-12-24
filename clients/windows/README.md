@@ -1,14 +1,18 @@
 # Screen Dive for Windows
 
 The Windows client: the shared Rust core (`../core`) plus real Windows
-backends. One binary, `screendive-windows`, talks to the brain over the loopback
+backends. One binary, `ScreenDive.exe`, talks to the brain over the loopback
 WebSocket like the macOS app does.
 
 ```
-screendive-windows [--brain ws://127.0.0.1:8765/v1/session] [--text "..."]
-                 [--mode dry-run|background|guide] [--private APP] [--seconds N]
-screendive-windows --fake ...      # fake backends, any OS: nothing captured or touched
+ScreenDive.exe [--brain ws://127.0.0.1:8765/v1/session] [--text "..."]
+               [--mode dry-run|background|guide] [--private APP] [--seconds N]
+ScreenDive.exe --fake ...      # fake backends, any OS: nothing captured or touched
 ```
+
+Source builds use the Cargo package `screendive-windows` and bin target
+`ScreenDive` (`cargo build -p screendive-windows --bin ScreenDive`). The
+installed copy is `bin\ScreenDive.exe`.
 
 Dry-run is the default. Full screen is the default capture scope; `--private
 APP` (the executable name, e.g. `notepad`) binds the session to the topmost
@@ -66,10 +70,10 @@ batch never runs and held keys are let go.
 Esc twice may not reach Screen Dive while a window running as administrator
 has focus: Windows does not pass input meant for an elevated window to a
 non-elevated process's hooks. Click a normal window first, or close the
-terminal running `screendive-windows`. The client says so before the first frame.
+terminal running `ScreenDive.exe`. The client says so before the first frame.
 
 Drive mode needs a consent UI the headless binary does not have, so
-`screendive-windows` refuses `--mode drive` today (TODO in
+`ScreenDive.exe` refuses `--mode drive` today (TODO in
 `clients/core/src/runner.rs`). The drive fixes above are tested with fakes on
 any OS and, on the Windows runner, by `tests/e2e_windows.rs`; none has run on
 a real desktop yet.
@@ -123,9 +127,9 @@ script), the brain and its dependencies next to it, `screendive-brain.cmd`
 to start it on loopback, and `screendive.cmd`, the Start menu entry. Only
 `bin\` goes on PATH, so `bin\screendive-brain.cmd` runs the brain launcher one
 folder up: `screendive-brain.cmd` (arguments pass through, e.g. `--port 8799`)
-and `screendive-windows` both work by name in a new terminal (public #1105).
+and `ScreenDive.exe` both work by name in a new terminal (public #1105).
 
-- **Started by hand.** `screendive-windows` run from a terminal, without
+- **Started by hand.** `ScreenDive.exe` run from a terminal, without
   `--fake`, starts the bundled brain itself when nothing listens at `--brain`
   (public #1213: it used to stop at "connection refused"). It finds the brain
   one folder above its own `bin\` (`brain\python\python.exe`), runs it the
@@ -154,12 +158,12 @@ and `screendive-windows` both work by name in a new terminal (public #1105).
 
 - **A second launch.** A brain started with a token serves only the
   Screen Dive that started it. A second Start menu launch, or
-  `screendive-windows` in a terminal, while that brain runs is refused by
+  `ScreenDive.exe` in a terminal, while that brain runs is refused by
   it: the client says "another Screen Dive is running ... Close that Screen Dive
   first (on Windows, the "Screen Dive brain" window on the taskbar)" and exits
   3, and the Start menu entry prints "Screen Dive is already running" at once
   instead of waiting a minute for a second brain that cannot get the port.
-  If the first launch's brain window was closed, `screendive-windows` starts
+  If the first launch's brain window was closed, `ScreenDive.exe` starts
   its own brain with a fresh token.
 
 - **Keys and hosted services.** The brain the client or the Start menu entry
@@ -185,9 +189,9 @@ and `screendive-windows` both work by name in a new terminal (public #1105).
   Windows preview plans each task and shows what it would do, and does not
   click or type yet. It starts the brain in its own minimized window through
   `screendive-brain.cmd`, unless a brain already answers. It waits up to a
-  minute for the connection check to pass (`screendive-windows --fake` with no
+  minute for the connection check to pass (`ScreenDive.exe --fake` with no
   task: fake backends, so the check installs no input hooks and captures no
-  screen), then asks for tasks and runs each one with `screendive-windows` in
+  screen), then asks for tasks and runs each one with `ScreenDive.exe` in
   dry-run. `cmd.exe` runs both launchers, so no new program ships for them;
   the build writes them with CRLF line ends. Apps and features lists Screen Dive
   with links to the project and its issues, and removes it.
@@ -208,7 +212,7 @@ and `screendive-windows` both work by name in a new terminal (public #1105).
   MSI silently and checks the Apps and features entry (name, version,
   publisher, uninstall command), the Start menu entry and its target, the
   installed files, that the installed brain imports, and, with the PATH a
-  new terminal gets, that `screendive-brain.cmd` and `screendive-windows` are
+  new terminal gets, that `screendive-brain.cmd` and `ScreenDive.exe` are
   found by name and the brain starts by name. Then it uninstalls
   and checks that the entry, the Start menu entry and the folder are gone.
 

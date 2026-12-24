@@ -195,7 +195,7 @@ jobs:
         run: |
           clients/linux/packaging/build-appimage.sh
           mkdir -p out
-          cp .scratch/appimage/ScreenDive-x86_64.AppImage out/ScreenDive-linux-x86_64.AppImage
+          cp .scratch/appimage/ScreenDive-linux-x86_64.AppImage out/ScreenDive-linux-x86_64.AppImage
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         if: steps.has.outputs.appimage == 'true'
         with:

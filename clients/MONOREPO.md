@@ -17,7 +17,7 @@ clients/
   brain/pycompat/          Rust brain: how Python's str and re read text (generated tables, pattern translator)
   brain/gate/              Rust brain, phase 1: the safety gate's deny and key-combination rules
   brain/lines/             Rust brain, phase 2a: the command line grammar, key names and draw lines
-  windows/                 Rust: Windows backends and the screendive-windows binary
+  windows/                 Rust: Windows backends and the ScreenDive.exe binary
   linux/                   Rust: Linux backends and the screendive-linux binary
   scripts/fake_brain.py    the real brain with the scripted fake model, for client tests
   Cargo.toml, Cargo.lock   Rust workspace, every dependency pinned
@@ -52,7 +52,7 @@ Try a client against a local brain with the fakes:
 
 ```
 make brain        # terminal 1: ws://127.0.0.1:8765/v1/session
-cargo run --manifest-path clients/Cargo.toml -p screendive-windows -- --fake --text "show me a dry run"
+cargo run --manifest-path clients/Cargo.toml -p screendive-windows --bin ScreenDive -- --fake --text "show me a dry run"
 ```
 
 ## Why Rust for Windows and Linux

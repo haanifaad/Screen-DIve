@@ -365,6 +365,8 @@ pub struct AxNode {
     pub id: Option<String>,
     pub value: Option<String>,
     pub enabled: bool,
+    /// Accessibility states (`selected`, `checked`, `expanded`, ...).
+    pub states: Vec<String>,
     /// Password or other protected text: listed by role (`SECURE_ROLE`) and
     /// frame only, never a name or value, and nothing under it is listed.
     pub secure: bool,
@@ -513,6 +515,7 @@ pub fn element_table(roots: &[AxNode], binding: TargetBinding, frame: [u32; 2]) 
                     id: n.id.clone(),
                     value: n.value.clone(),
                     enabled: (!n.enabled).then_some(false),
+                    states: (!n.states.is_empty()).then(|| n.states.clone()),
                     dialog,
                     x: n.rect[0],
                     y: n.rect[1],

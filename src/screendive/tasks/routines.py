@@ -7,7 +7,7 @@ from typing import Any
 
 from ..commands import MUTATING, Command, command_element, element_dialog, element_name, parse_line, quote
 from ..decide.local import readings
-from ..elements import ACTIONABLE, ElementTable
+from ..elements import ACTIONABLE, VALID_STATES, ElementTable
 from ..redact import redact
 from ..safety.gate import SENSITIVE_FIELD, SafetyGate, fast_name_ok
 
@@ -62,29 +62,38 @@ class Step:
     role: str = ""
     label: str = ""
     word: int | None = None
+    state: str | None = None
 
     def payload(self) -> dict:
-        if self.action == "plan" and not self.role:
-            return {"action": "plan"}
+        if self.action in ("plan", "wait") and not self.role:
+            return {"action": self.action}
         result: dict[str, Any] = dict(action=self.action, role=self.role, label=self.label)
         if self.word is not None:
             result["word"] = self.word
+        if self.state is not None:
+            result["state"] = self.state
         return result
 
     @classmethod
     def read(cls, data: dict, request: str, where: str = "routine step") -> Step:
-        if data == {"action": "plan"}:
-            return cls("plan")
+        if data in ({"action": "plan"}, {"action": "wait"}):
+            return cls(data["action"])
         if not isinstance(data, dict):
             raise RoutineError(f"{where}: expected an object, not {type(data).__name__}")
         action, role, label = data.get("action"), data.get("role"), data.get("label")
-        if action not in ("press", "focus", "type", "plan"):
-            raise RoutineError(f"{where}: unknown action {action!r}; a step is press, focus, type or plan")
+        if action not in ("press", "focus", "type", "plan", "expect", "wait"):
+            raise RoutineError(f"{where}: unknown action {action!r}; a step is press, focus, type, expect, wait or plan")
         if not isinstance(role, str) or role not in ACTIONABLE:
             raise RoutineError(f"{where}: role {role!r} is not one a routine can replay")
         if not _public_line(label, 200):
             raise RoutineError(f"{where}: the label must be 1-200 printable characters with nothing secret in it")
-        step = cls(action, role, label, data.get("word"))
+        state = data.get("state")
+        if action == "expect":
+            if state is not None and (not isinstance(state, str) or state not in VALID_STATES):
+                raise RoutineError(f"{where}: unknown state {state!r} for expect")
+        elif "state" in data:
+            raise RoutineError(f"{where}: only an expect step carries a state")
+        step = cls(action, role, label, data.get("word"), state)
         if action == "type":
             if not _search_field({"role": role, "title": label}):
                 raise RoutineError(f"{where}: {label!r} is not a search field, so a typed word cannot be replayed")
@@ -102,9 +111,25 @@ class Step:
             raise RoutineError(f"{where}: {detail}")
         return step
 
+    def check_state(self, table: ElementTable) -> bool:
+        """Verify an `expect` step against the current ElementTable."""
+        if self.action != "expect" or table.truncated:
+            return False
+        matches = [
+            el for el in table.elements.values() if el["role"] == self.role and element_name(el) == self.label
+        ]
+        if len(matches) != 1:
+            return False
+        el = matches[0]
+        if el.get("enabled") is False or element_dialog(el):
+            return False
+        if self.state is None:
+            return True
+        return self.state in (el.get("states") or ())
+
     def resolve(self, table: ElementTable, request: str) -> Command | None:
         """Rebuild an element command for exactly one enabled target in this frame."""
-        if self.action == "plan" or table.truncated:
+        if self.action in ("plan", "wait", "expect") or table.truncated:
             return None
         matches = [
             (n, el) for n, el in table.elements.items() if el["role"] == self.role and element_name(el) == self.label

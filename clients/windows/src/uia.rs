@@ -177,6 +177,7 @@ pub fn to_ax(e: &UiaElement, start_time: &dyn Fn(u32) -> Option<u64>) -> AxNode 
         id: non_empty(&e.automation_id),
         value: if e.is_password { None } else { e.value.clone() },
         enabled: e.is_enabled,
+        states: Vec::new(),
         secure: e.is_password,
         focused: e.has_keyboard_focus,
         owner: start_time(e.process_id).map(|start_time| TargetBinding {

@@ -39,6 +39,7 @@ TEXT_KEYS = ("title", "label", "placeholder", "id", "value", "help", "ancestor",
 # client lists those elements first; the prompt marks them, so the model
 # targets what is on top instead of a control behind it with the same name.
 LAYERS = ("menu", "popover", "sheet", "dialog")
+VALID_STATES = frozenset({"selected", "unselected", "checked", "unchecked", "expanded", "collapsed"})
 ACTIONABLE = {
     "AXButton",
     "AXCheckBox",
@@ -162,7 +163,7 @@ def parse_table(data: dict) -> ElementTable:
     if not isinstance(els, list) or len(els) > MAX_WIRE_ELEMENTS:
         raise ValueError("invalid or oversized element list")
     w, h = frame
-    out: dict[int, dict] = {}
+    parsed: list[tuple[int, dict[str, Any]]] = []
     seen: set[int] = set()
     for e in els:
         if not isinstance(e, dict):
@@ -186,11 +187,72 @@ def parse_table(data: dict) -> ElementTable:
             el["enabled"] = False
         if e.get("layer") in LAYERS:
             el["layer"] = e["layer"]
-        out[n] = el
-        if len(out) >= MAX_ELEMENTS:
-            break
-    capped = len(out) >= MAX_ELEMENTS and len(els) > len(out)
+        if role not in SECURE_ROLES and isinstance(e.get("states"), list):
+            states = [s for s in e["states"] if isinstance(s, str) and s in VALID_STATES]
+            if states:
+                el["states"] = states
+        parsed.append((n, el))
+    capped = len(parsed) > MAX_ELEMENTS
+    if capped:
+        ranked = sorted(
+            enumerate(parsed),
+            key=lambda item: (-_relevance_score(item[1][1], w, h), item[0]),
+        )
+        keep_indices = {idx for idx, _ in ranked[:MAX_ELEMENTS]}
+        parsed = [pair for idx, pair in enumerate(parsed) if idx in keep_indices]
+    out: dict[int, dict] = dict(parsed)
     return ElementTable(table, seq, w, h, out, truncated=data.get("truncated") is True or capped)
+
+
+_INTERACTIVE_ROLES = frozenset(
+    {
+        "AXButton",
+        "AXTextField",
+        "AXSearchField",
+        "AXComboBox",
+        "AXCheckBox",
+        "AXRadioButton",
+        "AXMenuItem",
+        "AXMenuButton",
+        "AXPopUpButton",
+        "AXLink",
+        "AXTab",
+        "AXTextArea",
+        "button",
+        "field",
+        "combobox",
+        "link",
+        "menuitem",
+        "tab",
+        "checkbox",
+        "radio",
+        "slider",
+    }
+)
+
+
+def _relevance_score(el: dict[str, Any], frame_w: int, frame_h: int) -> int:
+    """Rank elements before truncating to MAX_ELEMENTS: open layers, enabled
+    interactive controls, named controls, and compact targets first."""
+    score = 0
+    if el.get("layer"):
+        score += 40
+    if el.get("enabled", True) is not False:
+        score += 20
+    role = str(el.get("role") or "")
+    if role in SECURE_ROLES:
+        score += 35
+    elif role in _INTERACTIVE_ROLES:
+        score += 25
+    if element_name(el):
+        score += 15
+    if el.get("value"):
+        score += 5
+    area = max(1, int(el.get("w", 0)) * int(el.get("h", 0)))
+    frame_area = max(1, frame_w * frame_h)
+    if area < frame_area * 0.25:
+        score += 5
+    return score
 
 
 class ElementStore:
