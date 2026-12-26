@@ -1,0 +1,15 @@
+{
+  "id": "window-organizer-presets",
+  "name": "Window Organizer Presets",
+  "version": "1.0.0",
+  "description": "One-click workspace layouts including Focus + Sidebar, Grid, and Cascade using the native DWM window manager.",
+  "author": "Screen Dive",
+  "category": "Productivity",
+  "builtin": true,
+  "permissions": ["windows:arrange"],
+  "actions": [
+    { "id": "focus_sidebar", "label": "Focus + Sidebar", "description": "Primary window 65% left, others stacked right" },
+    { "id": "tile_grid", "label": "Tile Grid", "description": "Even grid layout on current monitor" },
+    { "id": "cascade", "label": "Cascade", "description": "Neat overlapping stack" }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "id": "quick-ocr-extractor",
+  "name": "Quick OCR Extractor",
+  "version": "1.0.0",
+  "description": "Extracts all visible text from the active monitor offline using Windows.Media.Ocr with optional clipboard copy.",
+  "author": "Screen Dive",
+  "category": "Intelligence",
+  "builtin": true,
+  "permissions": ["screen:read", "ocr:local", "clipboard:write"],
+  "actions": [
+    { "id": "preview_ocr", "label": "Preview Visible Text", "description": "Runs offline OCR and previews lines" },
+    { "id": "copy_ocr", "label": "Copy Text to Clipboard", "description": "Copies extracted OCR text" }
+  ]
+}

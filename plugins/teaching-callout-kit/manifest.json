@@ -1,0 +1,14 @@
+{
+  "id": "teaching-callout-kit",
+  "name": "Teaching Callout Kit",
+  "version": "1.0.0",
+  "description": "Places glowing cyan instructional focus boxes over any desktop application via the transparent click-through overlay.",
+  "author": "Screen Dive",
+  "category": "Education",
+  "builtin": true,
+  "permissions": ["overlay:draw"],
+  "actions": [
+    { "id": "show_focus", "label": "Show Focus Box", "description": "Places a teaching spotlight box on screen" },
+    { "id": "clear_callouts", "label": "Clear Callouts", "description": "Removes all active overlay annotations" }
+  ]
+}
